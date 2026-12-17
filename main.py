@@ -8,7 +8,7 @@ import urllib.request
 
 
 DEFAULT_API_BASE_URL = "https://copa.codyssey.kr/v1"
-DEFAULT_MODEL = "gpt-5-mini"
+DEFAULT_MODEL = "gpt-5.5"
 
 
 def run_git_command(*args):
@@ -127,6 +127,45 @@ def call_codyssey_api(prompt, model, temperature, max_tokens):
         )
 
 
+
+def sanitize_diff(diff, max_files=10, max_lines=200):
+    """diff에서 민감정보를 가리고 전송량을 제한한다."""
+    lines = diff.splitlines()
+    sanitized_lines = []
+    file_count = 0
+
+    for line in lines:
+        if line.startswith("diff --git "):
+            file_count += 1
+
+            if file_count > max_files:
+                break
+
+        if len(sanitized_lines) >= max_lines:
+            break
+
+        # API 키와 인증 헤더 형태의 값 가리기
+        line = re.sub(
+            r"(?i)(api[_-]?key|authorization|bearer)\s*[:=]\s*[^\s]+",
+            r"\1=[REDACTED]",
+            line,
+        )
+
+        # 이메일 주소 가리기
+        line = re.sub(
+            r"\b[\w.+-]+@[\w.-]+\.\w+\b",
+            "[REDACTED_EMAIL]",
+            line,
+        )
+
+        sanitized_lines.append(line)
+
+    return "\n".join(sanitized_lines)
+
+
+
+
+
 def build_commit_prompt(status, diff):
     """커밋 메시지 생성용 프롬프트를 만든다."""
     return f"""
@@ -206,6 +245,14 @@ def create_parser():
         default=DEFAULT_MODEL,
         help="사용할 AI 모델",
     )
+
+    # commit 명령에서 안전 모드 사용
+    commit_parser.add_argument(
+        "--safe-mode",
+        action="store_true",
+        help="민감정보를 가리고 diff 크기를 제한한다.",
+    )
+
     commit_parser.add_argument(
         "--temperature",
         type=float,
@@ -241,7 +288,129 @@ def create_parser():
         help="AI 응답의 최대 토큰 수",
     )
 
+    # pr 명령에서 안전 모드 사용
+    pr_parser.add_argument(
+        "--safe-mode",
+        action="store_true",
+        help="민감정보를 가리고 diff 크기를 제한한다.",
+    )
+
+
     return parser
+
+
+def validate_commit_output(text):
+    """커밋 메시지 형식을 검사한다."""
+    lines = [
+        line.strip()
+        for line in text.splitlines()
+        if line.strip()
+    ]
+
+    warnings = []
+
+    if not lines:
+        warnings.append("커밋 메시지 제목이 없습니다.")
+        return warnings
+
+    title = lines[0]
+
+    # 커밋 제목 최대 길이 검사
+    if len(title) > 72:
+        warnings.append(
+            f"커밋 제목이 72자를 초과했습니다. 현재 길이: {len(title)}"
+        )
+
+    body = lines[1:]
+
+    if body:
+        # 본문에 불릿이 있는지 검사
+        has_bullet = any(
+            line.startswith(("-", "*"))
+            for line in body
+        )
+
+        if not has_bullet:
+            warnings.append(
+                "커밋 본문에 불릿이 없습니다."
+            )
+
+        # 본문에 파일 이름 또는 모듈 이름이 있는지 검사
+        has_file_name = any(
+            ".py" in line
+            or ".md" in line
+            or "파일" in line
+            or "모듈" in line
+            for line in body
+        )
+
+        if not has_file_name:
+            warnings.append(
+                "커밋 본문에 변경된 파일이나 모듈 언급이 없습니다."
+            )
+
+    return warnings
+
+
+def validate_pr_output(text):
+    """PR 제목과 본문 형식을 검사한다."""
+    lines = [
+        line.strip()
+        for line in text.splitlines()
+        if line.strip()
+    ]
+
+    warnings = []
+
+    if not lines:
+        warnings.append("PR 제목이 없습니다.")
+        return warnings
+
+    # 첫 번째 줄을 PR 제목으로 간주
+    title = lines[0]
+
+    # PR 제목 최대 길이 검사
+    if len(title) > 80:
+        warnings.append(
+            f"PR 제목이 80자를 초과했습니다. 현재 길이: {len(title)}"
+        )
+
+    required_sections = [
+        "## Why",
+        "## What",
+        "## How to Test",
+    ]
+
+    for section in required_sections:
+        if section not in text:
+            warnings.append(
+                f"PR 본문에 {section} 섹션이 없습니다."
+            )
+
+    # 각 섹션에 불릿이 있는지 간단히 확인
+    for section in required_sections:
+        section_start = text.find(section)
+
+        if section_start == -1:
+            continue
+
+        next_section = text.find(
+            "## ",
+            section_start + len(section),
+        )
+
+        if next_section == -1:
+            section_text = text[section_start:]
+        else:
+            section_text = text[section_start:next_section]
+
+        if "- " not in section_text:
+            warnings.append(
+                f"{section} 섹션에 불릿이 없습니다."
+            )
+
+    return warnings
+
 
 
 def main():
@@ -268,6 +437,13 @@ def main():
         print("[INFO] AI 요청을 실행하지 않고 종료합니다.")
         return
 
+
+    # 안전 모드가 활성화되면 diff를 정리해서 API에 전달
+    if args.safe_mode:
+        diff = sanitize_diff(diff)
+        print("[INFO] safe-mode 적용: 최대 10개 파일, 최대 200줄")
+
+
     if args.command == "commit":
         prompt = build_commit_prompt(status, diff)
         title = "커밋 메시지"
@@ -290,6 +466,19 @@ def main():
         print(f"[ERROR] {error}")
         return
 
+       
+
+    # 생성 결과 형식 검증
+    if args.command == "commit":
+        warnings = validate_commit_output(result)
+    else:
+        warnings = validate_pr_output(result)
+
+    # 검증 결과 경고 출력
+    for warning in warnings:
+        print(f"[WARN] {warning}")
+
+    # 최종 AI 결과 출력
     print(f"\n=== {title} ===")
     print(result)
 
