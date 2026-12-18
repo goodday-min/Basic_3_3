@@ -315,6 +315,15 @@ def validate_commit_output(text):
 
     title = lines[0]
 
+    # 커밋 제목 50자 권장 기준 검사
+    if len(title) > 50:
+        warnings.append(
+            f"커밋 제목이 50자를 초과했습니다. 현재 길이: {len(title)}"
+        )    
+
+
+
+
     # 커밋 제목 최대 길이 검사
     if len(title) > 72:
         warnings.append(
