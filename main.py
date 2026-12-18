@@ -454,6 +454,7 @@ def main():
 
     print("[INFO] Git 변경 사항 수집 완료")
     print("[INFO] Codyssey AI API 요청 중...")
+    print("[INFO] AI API 호출 횟수: 1회")
 
     try:
         result = call_codyssey_api(
