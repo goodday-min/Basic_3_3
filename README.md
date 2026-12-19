@@ -1,0 +1,482 @@
+### AI/SW BASIC 3-3 
+# CommitMate: Git 변경을 읽고 초안을 써 주는 AI 도우미
+
+Git 저장소의 변경 사항(`git status`, `git diff`)을 수집해 Codyssey Public API에 전달하고, 변경 내용에 맞는 **커밋 메시지**와 **Pull Request 제목·본문 초안**을 터미널에 출력하는 Python CLI 도구다.
+
+생성된 문구는 정답이 아니라 **초안**이다. 사용자가 검토한 뒤 직접 커밋하거나 PR에 붙여 넣는다. `git push`나 GitHub PR 등록 같은 원격 반영은 하지 않는다.
+
+## 목차
+
+1. [프로젝트 소개](#1-프로젝트-소개)
+2. [빠른 시작](#2-빠른-시작)
+3. [명령어와 옵션](#3-명령어와-옵션)
+4. [출력 예시](#4-출력-예시)
+5. [주의사항: 민감정보·비용](#5-주의사항-민감정보비용)
+6. [동작 흐름](#6-동작-흐름)
+7. [프로젝트 구조](#7-프로젝트-구조)
+8. [핵심 개념](#8-핵심-개념)
+9. [요구사항 구현 확인](#9-요구사항-구현-확인)
+10. [트러블슈팅](#10-트러블슈팅)
+11. [배운 점과 한계](#11-배운-점과-한계)
+12. [부록: 용어 정리](#12-부록-용어-정리)
+
+---
+
+## 1. 프로젝트 소개
+
+### 해결하려는 문제
+
+Git 변경 내용을 읽고 적절한 커밋 메시지와 PR 설명을 작성하는 일은 시간이 들고, 사람마다 형식이 달라지기 쉽다. 이 도구는 변경 내용을 AI에 전달해 **일관된 형식의 초안**을 만든다.
+
+### 주요 기능
+
+- `status`: 현재 브랜치, 변경 파일 목록, diff 확인 (AI 요청 없음)
+- `commit`: 커밋 메시지 초안 생성
+- `pr`: PR 제목과 본문(Why / What / How to Test) 초안 생성
+- 변경 요약 로그: 변경 파일 수, 추가·삭제된 줄 수 출력
+- `--model`, `--temperature`, `--max-tokens`: AI 요청 파라미터 조정
+- `--safe-mode`: diff 속 민감 정보 마스킹과 전송량 제한
+- 출력 형식 검증: 제목 길이, PR 섹션·불릿 확인, 실패 시 최대 1회 재생성
+- 예외 처리: API 키 누락, 네트워크·인증 오류, 응답 형식 오류
+
+---
+
+## 2. 빠른 시작
+
+### 요구 환경
+
+- Windows 10/11 + WSL2 Ubuntu (Linux/macOS 터미널도 가능)
+- Python 3.10 이상
+- Git 2.x 이상
+- Codyssey Public API 키
+
+외부 패키지를 설치할 필요가 없다. HTTP 요청은 Python 표준 라이브러리(`urllib.request`)로 처리한다.
+
+Windows에서는 PowerShell에서 WSL2 Ubuntu로 들어간다.
+
+~~~powershell
+# PowerShell에서 실행
+wsl
+~~~
+
+이후 명령은 모두 WSL2 Ubuntu 터미널에서 실행한다.
+
+~~~bash
+# 버전 확인
+python3 --version
+git --version
+~~~
+
+### 1) 저장소 내려받기
+
+~~~bash
+# <GitHub 사용자명>과 <저장소 이름>을 실제 값으로 바꾼다
+git clone https://github.com/<GitHub 사용자명>/<저장소 이름>.git
+cd <저장소 이름>
+~~~
+
+### 2) API 키 설정
+
+API 키는 **환경 변수 `AI_API_KEY`로만** 전달하고, 코드나 파일에 직접 적지 않는다. 입력할 때 화면에 문자가 보이지 않는 것은 정상이다.
+
+~~~bash
+# API 키를 현재 터미널 세션에 저장 (입력 내용은 화면에 표시되지 않음)
+read -rsp 'Codyssey API 키 입력: ' AI_API_KEY; echo
+export AI_API_KEY
+
+# 키 값은 출력하지 않고 설정 여부만 확인
+if [ -n "$AI_API_KEY" ]; then echo 'API 키가 설정되었습니다.'; else echo 'API 키가 설정되지 않았습니다.'; fi
+~~~
+
+이 설정은 현재 터미널 창에서만 유지된다. 새 터미널을 열면 다시 설정한다.
+
+### 3) 실행
+
+이 도구는 **Git이 초기화된 프로젝트 루트 디렉토리**에서 실행한다. 다른 저장소에 쓰려면 그 저장소 루트로 이동한 뒤 `main.py`의 경로를 지정한다.
+
+~~~bash
+# 변경 사항 확인 (AI 요청 없음)
+python3 main.py status
+
+# 커밋 메시지 초안 생성
+python3 main.py commit
+
+# PR 제목/본문 초안 생성
+python3 main.py pr
+
+# 다른 저장소에서 사용하는 경우
+cd ~/다른-프로젝트
+python3 ~/<저장소 이름>/main.py commit
+~~~
+
+---
+
+## 3. 명령어와 옵션
+
+### 명령어
+
+| 명령 | 하는 일 | API 요청 |
+|---|---|---|
+| `status` | 브랜치, 변경 파일 목록, diff 출력 | 없음 |
+| `commit` | 커밋 메시지 초안 생성 | 정상 1회, 재생성 시 최대 2회 |
+| `pr` | PR 제목·본문 초안 생성 | 정상 1회, 재생성 시 최대 2회 |
+
+변경 사항이 없거나 API 키가 없으면 `commit`, `pr`도 API를 호출하지 않고 바로 종료한다.
+
+### 공통 옵션
+
+| 옵션 | 기본값 | 설명 |
+|---|---|---|
+| `--model` | `gpt-5.5` | 사용할 AI 모델 이름 |
+| `--temperature` | `0.2` | 일반 모델의 응답 다양성 조절. GPT-5 계열에는 전송하지 않는다 (8.4 참고) |
+| `--max-tokens` | 명령별 기본값 | 응답 최대 길이(토큰). GPT-5 계열은 `max_completion_tokens`로 변환해 전송한다 |
+| `--safe-mode` | 꺼짐 | 민감 정보 마스킹과 diff 전송량 제한 (5장 참고) |
+
+~~~bash
+# 옵션 사용 예
+python3 main.py commit --model gpt-5.5 --max-tokens 500
+python3 main.py pr --safe-mode
+~~~
+
+---
+
+## 4. 출력 예시
+
+> 아래는 예시이며, 실제 문구는 변경 내용과 모델 응답에 따라 달라진다.
+
+### 커밋 메시지 생성
+
+~~~bash
+python3 main.py commit
+~~~
+
+~~~text
+[INFO] Git 변경 사항 수집 완료
+[INFO] 변경 파일: 1개
+[INFO] 추가된 줄: 80줄
+[INFO] 삭제된 줄: 4줄
+[INFO] Codyssey AI API 요청 중...
+[INFO] AI API 호출 횟수: 1회
+
+=== 커밋 메시지 ===
+feat: diff 안전 모드 옵션 추가
+
+- main.py에 민감 정보 마스킹과 전송량 제한 추가
+- commit/pr 명령에 --safe-mode 옵션 추가
+===================
+~~~
+
+### PR 초안 생성
+
+~~~bash
+python3 main.py pr
+~~~
+
+~~~text
+[INFO] 현재 브랜치: feature/safe-mode
+[INFO] Git 변경 사항 수집 완료
+[INFO] 변경 파일: 1개
+[INFO] 추가된 줄: 80줄
+[INFO] 삭제된 줄: 4줄
+[INFO] Codyssey AI API 요청 중...
+[INFO] AI API 호출 횟수: 1회
+
+=== PR 제목 ===
+feat: diff 전송 전 민감 정보 마스킹을 위한 safe mode 추가
+
+=== PR 본문 ===
+## Why
+- git diff에 API 키나 이메일이 포함되면 그대로 외부 API로 전송될 수 있어서
+
+## What
+- 민감 정보 패턴을 [REDACTED]로 치환하는 마스킹 추가
+- diff 전송량을 최대 10개 파일·200줄로 제한
+- commit/pr 명령에 --safe-mode 옵션 추가
+
+## How to Test
+- python3 main.py pr --safe-mode 실행
+- 출력된 본문에 세 섹션과 불릿이 모두 있는지 확인
+===============
+~~~
+
+### 형식 검증 실패 후 재생성
+
+~~~text
+[INFO] Codyssey AI API 요청 중...
+[INFO] AI API 호출 횟수: 1회
+[WARN] 출력 형식이 기준에 맞지 않아 1회 재생성합니다.
+[INFO] AI API 호출 횟수: 2회
+~~~
+
+검증에 실패하면 어긴 규칙을 수정 지시로 프롬프트에 넣어 최대 1회 재생성한다. 재생성 후에도 기준을 충족하지 못하면 경고를 출력하고, 사용자가 직접 검토·수정한다.
+
+### 변경 사항이 없는 경우
+
+~~~text
+[INFO] 변경 사항이 없습니다.
+[INFO] AI 요청을 실행하지 않고 종료합니다.
+~~~
+
+### API 키가 설정되지 않은 경우
+
+~~~text
+[INFO] AI API 호출 횟수: 0회
+[ERROR] AI_API_KEY 환경변수가 설정되지 않았습니다.
+~~~
+
+### 출력 형식 규칙
+
+생성 결과는 아래 규칙으로 검증한다.
+
+| 대상 | 규칙 |
+|---|---|
+| 커밋 제목 | 1줄, 50자 이내 권장, 최대 72자 |
+| 커밋 본문 | 선택. 포함하면 변경 파일 1~3개 언급 또는 핵심 변경 1~2개를 불릿으로 요약 |
+| PR 제목 | 1줄, 최대 80자 |
+| PR 본문 | `Why` / `What` / `How to Test` 섹션 헤더 필수, 섹션마다 불릿 1개 이상 |
+
+---
+
+## 5. 주의사항: 민감정보·비용
+
+### 민감 정보
+
+`git diff`에는 API 키, 토큰, 이메일 같은 민감 정보가 들어 있을 수 있고, 이 내용은 그대로 외부 API로 전송된다. 공개되면 안 되는 내용이 있는 저장소에서는 `--safe-mode`를 사용한다.
+
+| safe mode 정책 | 기준 |
+|---|---|
+| 마스킹 대상 | API 키 형태 문자열, `Bearer` 토큰, 이메일 주소 → `[REDACTED]`로 치환 |
+| 파일 수 제한 | 최대 10개 파일까지만 전송 |
+| 줄 수 제한 | diff 최대 200줄까지만 전송 |
+
+~~~bash
+python3 main.py commit --safe-mode
+~~~
+
+safe mode는 위험을 줄이는 장치일 뿐 완벽하지 않다. 비밀 정보는 처음부터 `.gitignore`로 커밋 대상에서 제외하는 것이 원칙이다.
+
+### 비용과 요청 횟수
+
+- `commit`, `pr`는 정상 실행 시 **API 요청 1회**만 보낸다.
+- 형식 검증에 실패하면 최대 1회 재생성하므로 실행당 **총 2회 이내**다.
+- API 키가 없거나 변경 사항이 없으면 API를 호출하지 않는다.
+- 실제 호출 횟수는 매번 로그로 출력된다.
+- `status`로 변경 내용을 먼저 확인한 뒤 `commit`/`pr`를 실행하는 것을 권장한다.
+- diff가 매우 크면 토큰 사용량이 늘어나므로 `--safe-mode`로 전송량을 제한한다.
+
+### 결과 검토
+
+AI가 만든 문구는 변경 의도를 잘못 이해할 수 있다. 반드시 내용을 확인하고 필요하면 고친 뒤 적용한다.
+
+---
+
+## 6. 동작 흐름
+
+```mermaid
+flowchart TD
+    A[CLI 명령 입력] --> B[git status / git diff 수집]
+    B --> C[변경 요약 로그 출력]
+    C --> D{변경 사항 존재?}
+    D -- 아니오 --> E[안내 후 종료]
+    D -- 예 --> S{status 명령?}
+    S -- 예 --> T[Git 결과 출력 후 종료]
+    S -- 아니오 --> K0{API 키 있음?}
+    K0 -- 아니오 --> K1[호출 0회 출력 후 오류 종료]
+    K0 -- 예 --> F{safe mode?}
+    F -- 예 --> G[마스킹 · 파일/줄 제한]
+    F -- 아니오 --> H[원본 diff 사용]
+    G --> I[프롬프트 생성]
+    H --> I
+    I --> J[Codyssey API 요청]
+    J --> K{형식 검증 통과?}
+    K -- 예 --> L[결과 출력]
+    K -- 아니오 --> M[수정 지시 후 1회 재생성]
+    M --> N[재검증 후 결과 출력]
+```
+
+---
+
+## 7. 프로젝트 구조
+
+~~~text
+.
+├─ main.py       # CLI, Git 수집, API 호출, 프롬프트·검증 로직
+├─ README.md     # 사용 가이드와 개념 설명
+└─ .gitignore    # __pycache__/, *.pyc 제외
+~~~
+
+### 주요 함수
+
+| 함수 | 역할 |
+|---|---|
+| `run_git_command` | Git 명령 실행 및 결과 반환, 실패 시 `RuntimeError` |
+| `collect_git_changes` | status와 diff를 함께 수집 |
+| `summarize_git_changes` | 변경 파일 수, 추가·삭제된 줄 수 계산 |
+| `sanitize_diff` | 민감 정보 마스킹과 전송량 제한 (safe mode) |
+| `call_codyssey_api` | API 요청 전송 및 응답 텍스트 추출 |
+| `build_commit_prompt` | 커밋 메시지 생성용 프롬프트 작성 |
+| `build_pr_prompt` | PR 초안 생성용 프롬프트 작성 |
+| `validate_commit_output` | 커밋 제목 줄 수·길이 검사 |
+| `validate_pr_output` | PR 제목 길이, 섹션 헤더, 불릿 검사 |
+
+### 브랜치 작업 흐름
+
+기능 단위로 브랜치를 나눠 작업한 뒤 `main`에 병합했다.
+
+| 브랜치 | 작업 내용 |
+|---|---|
+| `feature/ai-git-flow` | API 호출 로그를 포함한 AI Git 작업 흐름 완성 |
+| `feature/validate-title-length` | 커밋 제목 권장 길이 검증 추가 |
+| `feature/validation-and-summary` | 형식 검증 실패 시 재생성, API 키 누락 시 호출 0회 처리, 변경 요약 로그 추가 |
+
+~~~bash
+# 작업 예시
+git switch -c feature/validate-title-length
+git add main.py
+git commit -m "feat: validate recommended commit title length"
+git switch main
+git merge --no-ff feature/validate-title-length -m "merge: add commit title length validation"
+
+# 브랜치 병합 흐름 확인
+git log --oneline --graph --decorate --all
+~~~
+
+---
+
+## 8. 핵심 개념
+
+### 8.1 Git 상태와 diff
+
+`git status --short`는 파일의 추가·수정·삭제 상태를, `git diff`는 실제 코드 차이를 보여 준다. 프로그램은 두 결과를 묶어 AI 입력으로 사용한다. 변경 요약 로그는 diff를 분석해 변경 파일 수와 추가·삭제된 줄 수를 세며, `+++`, `---` 파일 헤더는 줄 수에서 제외한다. 변경이 없으면 의미 없는 API 호출을 하지 않는다.
+
+### 8.2 Python에서 Git 실행
+
+`subprocess.run()`에 `capture_output=True`, `text=True`를 주어 Git 출력을 문자열로 받는다. 반환 코드가 0이 아니면 `RuntimeError`를 발생시켜 오류를 숨기지 않는다.
+
+### 8.3 REST API 요청과 응답 처리
+
+1. **요청 구성**: HTTP POST 본문(JSON)에 모델 이름과 메시지(프롬프트)를 담고, `Authorization: Bearer <API 키>` 헤더로 인증한다.
+2. **응답 처리**: 응답 JSON에서 `choices[0].message.content`를 꺼내 출력한다.
+3. **예외 대응**: API 키 누락은 요청 전에 확인해 호출 없이 종료한다. 네트워크 오류, 인증 실패(401), 지원하지 않는 모델, JSON 형식 오류는 구분해 원인이 담긴 메시지를 출력한다.
+
+### 8.4 파라미터가 결과에 주는 영향
+
+| 파라미터 | 영향 | 이 도구에서의 권장 |
+|---|---|---|
+| `temperature` | 낮으면(0~0.3) 같은 입력에 비슷한 결과가 나와 형식이 안정적이다. 높으면(0.7 이상) 표현이 다양해지지만 형식을 벗어나기 쉽다 | 커밋/PR은 형식이 중요하므로 낮은 값이 적합 |
+| `max_tokens` | 응답 길이의 상한. 너무 작으면 PR 본문이 중간에 잘리고, 너무 크면 비용이 늘 수 있다 | PR 본문이 잘리지 않을 정도로 설정 |
+| `model` | 모델에 따라 요약 품질, 속도, 비용, 지원 파라미터가 다르다 | 기본값 `gpt-5.5` |
+
+GPT-5 계열 모델은 `max_tokens` 대신 `max_completion_tokens`를 받고 `temperature` 조정을 지원하지 않아, 이 모델을 쓸 때는 temperature를 보내지 않도록 처리했다. 따라서 기본 모델에서는 `--temperature` 값이 결과에 반영되지 않는다.
+
+`temperature`는 응답의 다양성을 높일 가능성이 있지만 항상 다른 결과를 보장하지는 않는다. 실제로 `gemini-3.1-flash-lite`에 같은 창의적 프롬프트를 보내 `temperature 0.0`과 `1.5`를 비교했으며, 두 요청은 정상 처리되었지만 이번 실행에서는 눈에 띄는 차이가 나타나지 않았다.
+
+### 8.5 프롬프트 설계와 출력 검증
+
+- **커밋 프롬프트**: Conventional Commits 형식(`feat:`, `fix:`, `docs:` 등)의 한 줄 제목과, 필요하면 짧은 불릿 본문을 요구한다.
+- **PR 프롬프트**: `Why`, `What`, `How to Test` 세 섹션과 섹션별 불릿을 요구한다.
+- **검증이 필요한 이유**: AI는 지시를 받아도 형식을 어길 수 있다. 그래서 제목 길이와 섹션 존재 여부를 코드로 다시 확인하고, 불필요한 역슬래시·백틱 같은 Markdown 잔여물을 정리한다.
+- **재생성**: 검증에 실패하면 경고만 출력하지 않고, 어긴 규칙을 수정 지시로 만들어 최대 1회 재생성한다.
+
+### 8.6 환경 변수와 비밀 정보
+
+API 키를 소스 코드나 README에 적으면 Git 기록에 영구히 남을 수 있다. 그래서 키는 실행 환경의 환경 변수(`AI_API_KEY`)로만 받는다.
+
+---
+
+## 9. 요구사항 구현 확인
+
+| 구분 | 과제 요구사항 | 구현 결과 |
+|---|---|---|
+| Git 수집 | 프로젝트 루트에서 status·diff 수집 | `run_git_command`, `collect_git_changes` |
+| 변경 요약 | 변경 내용 요약 출력 | 파일 수·추가 줄·삭제 줄 로그 (`summarize_git_changes`) |
+| 변경 없음 | 안내 후 종료 | `변경 사항이 없습니다.` 출력, API 미호출 |
+| API 키 | 환경 변수로만 관리 | `AI_API_KEY`, 코드에 키 미기록 |
+| API 키 누락 | 원인이 포함된 오류 메시지 | 요청 전 확인, 호출 0회 출력 후 종료 |
+| AI 연동 | 호출 결과를 터미널에 출력 | `urllib.request` 기반 POST 요청 |
+| 오류 처리 | 원인이 포함된 오류 메시지 | 네트워크·인증·모델·형식 오류 구분 |
+| 파라미터 | 모델·temperature·토큰 수 CLI 옵션 | `--model`, `--temperature`, `--max-tokens` |
+| 커밋 초안 | 제목 1줄 필수, 본문 선택 | 프롬프트 + `validate_commit_output` |
+| PR 초안 | Why/What/How to Test + 불릿 | 프롬프트 + `validate_pr_output` |
+| 형식 규칙 | 커밋 제목 50/72자, PR 제목 80자 | 검증 함수에서 길이 확인 |
+| 형식 오류 처리 | 검증 후 재생성 또는 후처리 | 최대 1회 재생성 (총 2회 이내) |
+| 출력 구획 | 구분선·헤더로 나눠 표시 | `=== ... ===` 헤더 |
+| 안전 모드 | 마스킹 또는 diff 제한 | 마스킹 + 최대 10개 파일·200줄 (둘 다 적용) |
+| 요청 횟수 | 실행당 1~2회 이내, 로그 출력 | 정상 1회, 재생성 시 2회, 실제 횟수 로그 출력 |
+| 브랜치 흐름 | 커밋 히스토리와 브랜치 작업 확인 | feature 브랜치 작업 후 `main`에 `--no-ff` 병합 |
+
+### 검증에 사용한 명령
+
+~~~bash
+# 문법 검사
+python3 -m py_compile main.py
+
+# 공백 오류 검사
+git diff --check
+
+# 명령 테스트
+python3 main.py status
+python3 main.py commit
+python3 main.py pr
+
+# 안전 모드
+python3 main.py commit --safe-mode
+python3 main.py pr --safe-mode
+~~~
+
+---
+
+## 10. 트러블슈팅
+
+| 증상 | 원인 | 해결 |
+|---|---|---|
+| `AI_API_KEY 환경변수가 설정되지 않았습니다` | 새 터미널에서 키를 다시 설정하지 않음 | 2장의 API 키 설정을 다시 실행 |
+| 키 입력이 화면에 안 보임 | `read -s`가 입력을 숨김 | 정상 동작, 입력 후 Enter |
+| `not a git repository` | Git 저장소가 아닌 폴더에서 실행 | 저장소 루트로 이동하거나 `git init` |
+| `Model not found` | 지원하지 않는 모델 이름 | `--model gpt-5.5` 사용 또는 지원 모델 목록 확인 |
+| `Provider returned an error` | 모델과 요청 옵션 불일치 | GPT-5 계열의 토큰 옵션·temperature 처리 확인 |
+| `Author identity unknown` (커밋 시) | Git 사용자 정보 미설정 | `git config --global user.name "이름"`, `git config --global user.email "메일"` |
+| `Directory not empty` | `rmdir`는 빈 폴더만 삭제 | 파일 확인 후 `rm -r 폴더명` 사용 |
+| `__pycache__`가 status에 표시됨 | Python 캐시가 추적 대상 | `.gitignore`에 `__pycache__/`, `*.pyc` 추가 |
+| 출력에 역슬래시·백틱이 남음 | API 응답의 Markdown escape | 출력 전 정리 로직 확인 |
+| 변경했는데 "변경 사항 없음" | 커밋이 이미 끝났거나 diff 대상 밖의 상태 | `git status`, `git log --oneline`으로 상태 확인 |
+
+---
+
+## 11. 배운 점과 한계
+
+### 배운 점
+
+Git의 status와 diff가 AI 자동화의 입력 자료가 될 수 있고, Python CLI가 Git과 HTTP API를 잇는 중간 계층 역할을 할 수 있음을 확인했다. 결과 품질은 API 호출 자체보다 **어떤 입력과 형식 지시를 주는지**에 크게 좌우되었다. 또 API 키를 환경 변수로 분리하고, safe mode와 출력 검증, 검증 실패 시 재생성을 두어 자동 생성 결과를 그대로 믿지 않는 방법을 익혔다.
+
+### 현재 한계와 개선 방향
+
+- 원격 push와 실제 PR 등록은 범위 밖이라 수동으로 진행한다.
+- AI가 만든 메시지는 반드시 사람이 검토해야 한다.
+- 단위 테스트 코드를 추가해 마스킹·검증 함수를 자동으로 확인할 수 있다.
+- 팀 커밋 컨벤션을 설정 파일(예: `.ai-gitgen.yml`)로 바꿀 수 있게 확장할 수 있다.
+- 응답을 JSON schema로 구조화하면 형식 검증의 신뢰도를 높일 수 있다.
+
+> API 키, 세션 ID, 개인 이메일 같은 민감 정보는 README·스크린샷·커밋에 남기지 않는다. push 전에 `git status`, `git diff`, `.gitignore`를 다시 확인한다.
+
+---
+
+## 12. 부록: 용어 정리
+
+| 용어 | 의미 |
+|---|---|
+| Git | 파일의 변경 이력을 저장하고 여러 버전을 관리하는 분산 버전 관리 시스템 |
+| 저장소(repository) | Git이 추적하는 프로젝트 폴더 |
+| working tree | 현재 작업 중인 파일 상태 |
+| staging area | 다음 커밋에 포함할 파일을 올려 두는 영역 |
+| commit | 특정 시점의 변경 내용을 이력으로 저장하는 단위 |
+| branch | 작업 흐름을 분리하는 포인터 |
+| Pull Request(PR) | 한 브랜치의 변경을 다른 브랜치에 합쳐 달라고 요청하는 GitHub 기능 |
+| diff | 기준 시점과 현재 파일의 차이 |
+| API | 프로그램이 다른 서비스의 기능을 호출하는 통신 규칙 |
+| REST / JSON | HTTP 요청·응답 방식과 구조화된 데이터 표현 형식 |
+| 환경 변수 | 코드 밖에서 실행 환경별 값을 전달하는 운영체제 변수 |
+| CLI | 터미널에서 명령어로 사용하는 인터페이스 |
+| 프롬프트 | AI에게 작업 목적과 출력 형식을 설명하는 입력문 |
+| bullet(불릿) | Markdown 목록의 각 항목을 나타내는 `-` 또는 `*` 기호 |
+| safe mode | 외부 전송 전에 민감 정보와 diff 크기를 제한하는 실행 모드 |
