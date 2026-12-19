@@ -419,7 +419,9 @@ git log --oneline --graph --decorate --all
 > 📷 **캡처 11. API 호출 실패 시 오류 메시지**  
 > `AI_API_KEY=invalid python3 main.py commit`(인증 실패) 또는 `--model not-a-model`(모델 오류)로 실행해 원인이 담긴 오류 메시지가 보이는 화면.
 
-![캡처 11 API 호출 실패 시 오류 메시지](docs/images/11-api-error.png)
+<img width="1257" height="87" alt="image" src="https://github.com/user-attachments/assets/86b08817-1718-43db-8616-fe3bc749abf1" />
+<img width="1242" height="267" alt="image" src="https://github.com/user-attachments/assets/269f1b41-2011-4a62-9e08-346e94693eaa" />
+
 
 ### 8.4 파라미터가 결과에 주는 영향
 
@@ -613,7 +615,7 @@ git push origin --all
 > 📷 **캡처 12. GitHub push 성공**  
 > `git push -u origin main`과 `git push origin --all` 실행 결과. 토큰 입력 줄은 화면에 표시되지 않지만, 혹시 보이는 값이 있으면 가리고 캡처한다.
 
-![캡처 12 GitHub push 성공](docs/images/12-push.png)
+<img width="1090" height="421" alt="image" src="https://github.com/user-attachments/assets/769e1bc7-7bfb-499a-838a-02cfd268f581" />
 
 ### 5) 비밀번호 대신 Personal Access Token 사용
 
@@ -656,17 +658,6 @@ git log --oneline --graph --decorate --all   # 로컬 브랜치 병합 흐름 �
 git status                                   # working tree clean인지 확인
 ~~~
 
-- GitHub 저장소 페이지에서 파일 구조, 커밋 히스토리, 브랜치 목록이 보이는지 확인한다.
-
-> 📷 **캡처 13. GitHub 저장소 파일 구조**  
-> GitHub 저장소 첫 화면. `main.py`, `README.md`, `.gitignore`가 보이게 캡처한다.
-
-![캡처 13 GitHub 저장소 파일 구조](docs/images/13-github-repo.png)
-
-> 📷 **캡처 14. GitHub 커밋 히스토리와 브랜치**  
-> 저장소의 Commits 화면과 Branches 화면. 한 장에 담기 어려우면 `14-github-history.png`, `14b-github-branches.png`처럼 나눈다.
-
-![캡처 14 GitHub 커밋 히스토리와 브랜치](docs/images/14-github-history.png)
 - **토큰과 API 키는 README, 코드, 커밋, 스크린샷 어디에도 적지 않는다.** 실수로 노출했다면 GitHub에서 해당 토큰을 즉시 삭제(Revoke)하고 새로 만든다.
 - 토큰이 만료되면 push 시 인증 오류가 난다. 새 토큰을 만들고, `store`를 쓴 경우 `~/.git-credentials`의 기존 값을 지운 뒤 다시 입력한다.
 
