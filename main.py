@@ -33,6 +33,29 @@ def collect_git_changes():
 
     return status, diff
 
+def summarize_git_changes(status, diff):
+    """Git 변경 파일 수와 추가·삭제 줄 수를 계산한다."""
+    changed_files = [
+        line for line in status.splitlines()
+        if line.strip()
+    ]
+
+    added_lines = sum(
+        1
+        for line in diff.splitlines()
+        if line.startswith("+") and not line.startswith("+++")
+    )
+
+    deleted_lines = sum(
+        1
+        for line in diff.splitlines()
+        if line.startswith("-") and not line.startswith("---")
+    )
+
+    return len(changed_files), added_lines, deleted_lines
+
+
+
 
 def call_codyssey_api(prompt, model, temperature, max_tokens):
     """Codyssey Public API에 요청하고 AI 응답을 반환한다."""
@@ -434,6 +457,17 @@ def main():
         return
 
     if args.command == "status":
+
+        # Git 변경 요약을 계산해 로그로 출력
+        changed_file_count, added_line_count, deleted_line_count = (
+            summarize_git_changes(status, diff)
+        )
+
+        print(f"[INFO] 변경 파일: {changed_file_count}개")
+        print(f"[INFO] 추가된 줄: {added_line_count}줄")
+        print(f"[INFO] 삭제된 줄: {deleted_line_count}줄")
+
+
         print("=== Git 상태 ===")
         print(status or "변경 사항이 없습니다.")
 
@@ -461,9 +495,17 @@ def main():
         prompt = build_pr_prompt(status, diff)
         title = "PR 초안"
 
+
+        # API 키가 없으면 API 요청 전에 종료
+    if not os.getenv("AI_API_KEY"):
+        print("[INFO] AI API 호출 횟수: 0회")
+        print("[ERROR] AI_API_KEY 환경변수가 설정되지 않았습니다.")
+        return
+
     print("[INFO] Git 변경 사항 수집 완료")
     print("[INFO] Codyssey AI API 요청 중...")
-    print("[INFO] AI API 호출 횟수: 1회")
+
+    api_call_count = 1
 
     try:
         result = call_codyssey_api(
@@ -473,10 +515,9 @@ def main():
             max_tokens=args.max_tokens,
         )
     except RuntimeError as error:
+        print(f"[INFO] AI API 호출 횟수: {api_call_count}회")
         print(f"[ERROR] {error}")
         return
-
-       
 
     # 생성 결과 형식 검증
     if args.command == "commit":
@@ -484,13 +525,48 @@ def main():
     else:
         warnings = validate_pr_output(result)
 
-    # 검증 결과 경고 출력
+    # 형식 오류가 있으면 최대 1회 재생성
+    if warnings:
+        print("[WARN] 출력 형식이 기준에 맞지 않아 1회 재생성합니다.")
+
+        retry_prompt = (
+            f"{prompt}\n\n"
+            "[재생성 요구사항]\n"
+            + "\n".join(f"- {warning}" for warning in warnings)
+            + "\n위 형식 오류를 모두 수정한 결과만 출력하세요."
+        )
+
+        api_call_count = 2
+
+        try:
+            result = call_codyssey_api(
+                prompt=retry_prompt,
+                model=args.model,
+                temperature=args.temperature,
+                max_tokens=args.max_tokens,
+            )
+        except RuntimeError as error:
+            print(f"[INFO] AI API 호출 횟수: {api_call_count}회")
+            print(f"[ERROR] {error}")
+            return
+
+        # 재생성 결과를 다시 검증
+        if args.command == "commit":
+            warnings = validate_commit_output(result)
+        else:
+            warnings = validate_pr_output(result)
+
+    print(f"[INFO] AI API 호출 횟수: {api_call_count}회")
+
+    # 최종 검증 경고 출력
     for warning in warnings:
         print(f"[WARN] {warning}")
 
     # 최종 AI 결과 출력
     print(f"\n=== {title} ===")
     print(result)
+
+
 
 
 if __name__ == "__main__":
