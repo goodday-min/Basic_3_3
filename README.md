@@ -18,7 +18,8 @@ Git 저장소의 변경 사항(`git status`, `git diff`)을 수집해 Codyssey P
 9. [요구사항 구현 확인](#9-요구사항-구현-확인)
 10. [트러블슈팅](#10-트러블슈팅)
 11. [배운 점과 한계](#11-배운-점과-한계)
-12. [부록: 용어 정리](#12-부록-용어-정리)
+12. [GitHub 업로드 절차](#12-github-업로드-절차)
+13. [부록: 용어 정리](#13-부록-용어-정리)
 
 ---
 
@@ -461,7 +462,114 @@ Git의 status와 diff가 AI 자동화의 입력 자료가 될 수 있고, Python
 
 ---
 
-## 12. 부록: 용어 정리
+## 12. GitHub 업로드 절차
+
+작업한 프로젝트를 GitHub 원격 저장소에 올리는 절차다. 아래 경로와 이름은 자리표시이므로 본인 환경에 맞게 바꾼다.
+
+| 자리표시 | 의미 |
+|---|---|
+| `<Windows 작업 폴더>` | Windows에서 README를 작성한 폴더 (WSL에서는 `/mnt/c/Users/...` 형태) |
+| `<프로젝트 폴더>` | Ubuntu(WSL2) 안의 프로젝트 폴더 |
+| `<GitHub 사용자명>`, `<저장소 이름>` | GitHub 계정 이름과 새로 만들 저장소 이름 |
+
+### 1) Windows에서 작성한 README를 Ubuntu 프로젝트로 복사
+
+README를 Windows 폴더에서 작성했다면 먼저 Ubuntu 프로젝트 폴더로 복사한다. WSL에서는 Windows의 `C:` 드라이브가 `/mnt/c`로 보인다.
+
+~~~bash
+# Windows 로컬의 README를 Ubuntu 프로젝트로 복사
+# 경로에 공백이 있으면 반드시 따옴표로 감싼다
+cp "/mnt/c/Users/<Windows 사용자명>/<Windows 작업 폴더>/README.md" ~/<프로젝트 폴더>/README.md
+
+# Ubuntu에 내용이 들어왔는지 확인
+cd ~/<프로젝트 폴더>
+wc -l README.md
+head -n 5 README.md
+~~~
+
+### 2) 변경 사항 커밋
+
+~~~bash
+git status                        # 커밋할 파일과 제외할 파일 확인
+git diff                          # API 키·이메일 같은 민감 정보가 없는지 확인
+git add README.md main.py .gitignore
+git commit -m "docs: add usage guide to README"
+~~~
+
+### 3) GitHub에 빈 저장소 만들기
+
+1. GitHub에 로그인한 뒤 오른쪽 위 `+` → **New repository**를 누른다.
+2. Repository name에 `<저장소 이름>`을 입력한다.
+3. **Add a README file, .gitignore, license는 모두 체크하지 않는다.** 로컬에 이미 커밋이 있으므로 원격을 비워 두어야 push 충돌이 나지 않는다.
+4. **Create repository**를 누르고, 화면에 나온 HTTPS 주소를 복사한다.
+
+### 4) 원격 저장소 연결과 push
+
+~~~bash
+# 기본 브랜치 이름을 main으로 맞춤 (이미 main이면 변화 없음)
+git branch -M main
+
+# 원격 저장소 연결
+git remote add origin https://github.com/<GitHub 사용자명>/<저장소 이름>.git
+git remote -v                     # 연결된 주소 확인
+
+# main 브랜치 push, 이후 git push만으로 올릴 수 있도록 추적 설정
+git push -u origin main
+
+# feature 브랜치까지 모두 올려 브랜치 작업 흐름을 GitHub에서 확인할 수 있게 함
+git push origin --all
+~~~
+
+이미 `origin`이 등록되어 있다는 오류(`remote origin already exists`)가 나오면 `git remote set-url origin <주소>`로 주소를 바꾼다.
+
+### 5) 비밀번호 대신 Personal Access Token 사용
+
+GitHub는 HTTPS push에서 계정 비밀번호를 받지 않는다. push할 때 `Password` 입력란에는 **Personal Access Token(PAT)** 을 입력한다.
+
+**토큰 만들기**
+
+1. GitHub 오른쪽 위 프로필 → **Settings**
+2. 왼쪽 맨 아래 **Developer settings** → **Personal access tokens** → **Tokens (classic)**
+3. **Generate new token (classic)** 선택
+4. Note에 용도(예: WSL push)를 적고, Expiration(만료 기간)을 정한다.
+5. Scope에서 **`repo`** 를 체크하고 **Generate token**을 누른다.
+6. 토큰은 이 화면에서 한 번만 보이므로 안전한 곳에 바로 보관한다.
+
+**push할 때 입력하기**
+
+~~~text
+Username for 'https://github.com': <GitHub 사용자명>
+Password for 'https://<GitHub 사용자명>@github.com': (토큰 붙여넣기, 화면에는 표시되지 않음)
+~~~
+
+### 6) 토큰 반복 입력 줄이기 (credential.helper)
+
+매번 토큰을 입력하지 않으려면 Git의 자격 증명 도우미를 설정한다.
+
+~~~bash
+# 메모리에 1시간(3600초) 동안 기억 (파일로 저장하지 않음)
+git config --global credential.helper 'cache --timeout=3600'
+
+# 또는 디스크에 저장해 계속 기억 (~/.git-credentials에 평문으로 저장됨)
+git config --global credential.helper store
+~~~
+
+`store`는 토큰을 암호화하지 않고 홈 폴더 파일에 저장하므로 개인 PC에서만 사용한다. 설정 후 처음 한 번 push할 때 토큰을 입력하면 그 뒤로는 묻지 않는다.
+
+### 7) 업로드 확인과 주의사항
+
+~~~bash
+git log --oneline --graph --decorate --all   # 로컬 브랜치 병합 흐름 확인
+git status                                   # working tree clean인지 확인
+~~~
+
+- GitHub 저장소 페이지에서 파일 구조, 커밋 히스토리, 브랜치 목록이 보이는지 확인한다.
+- **토큰과 API 키는 README, 코드, 커밋, 스크린샷 어디에도 적지 않는다.** 실수로 노출했다면 GitHub에서 해당 토큰을 즉시 삭제(Revoke)하고 새로 만든다.
+- 토큰이 만료되면 push 시 인증 오류가 난다. 새 토큰을 만들고, `store`를 쓴 경우 `~/.git-credentials`의 기존 값을 지운 뒤 다시 입력한다.
+
+---
+
+## 13. 부록: 용어 정리
 
 | 용어 | 의미 |
 |---|---|
