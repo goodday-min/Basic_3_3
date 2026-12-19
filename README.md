@@ -71,7 +71,7 @@ git --version
 ### 1) 저장소 내려받기
 
 ~~~bash
-git clone https://github.com/<GitHub 사용자명>/<저장소 이름>.git                # <GitHub 사용자명>과 <저장소 이름>을 실제 값으로 바꾼다
+git clone https://github.com/<GitHub 사용자명>/<저장소 이름>.git    # <GitHub 사용자명>과 <저장소 이름>을 실제 값으로 바꾼다
 cd <저장소 이름>
 ~~~
 
@@ -80,7 +80,7 @@ cd <저장소 이름>
 API 키는 **환경 변수 `AI_API_KEY`로만** 전달하고, 코드나 파일에 직접 적지 않는다. 입력할 때 화면에 문자가 보이지 않는 것은 정상이다.
 
 ~~~bash
-read -rsp 'Codyssey API 키 입력: ' AI_API_KEY; echo                            # API 키를 현재 터미널 세션에 저장 (입력 내용은 화면에 표시되지 않음)
+read -rsp 'Codyssey API 키 입력: ' AI_API_KEY; echo            # API 키를 현재 터미널 세션에 저장 (입력 내용은 화면에 표시되지 않음)
 export AI_API_KEY
 
 # 키 값은 출력하지 않고 설정 여부만 확인
