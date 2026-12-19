@@ -94,7 +94,7 @@ if [ -n "$AI_API_KEY" ]; then echo 'API 키가 설정되었습니다.'; else ech
 > 📷 **캡처 01. API 키 환경 변수 설정 확인**  
 > 위 명령 실행 후 `API 키가 설정되었습니다.`가 보이는 화면. 키 값은 화면에 나오지 않아야 한다.
 
-![캡처 01 API 키 환경 변수 설정 확인](docs/images/01-api-key-set.png)
+<img width="1565" height="87" alt="image" src="https://github.com/user-attachments/assets/cc2e8711-835f-48c0-af01-ada9a18c0e5c" />
 
 ### 3) 실행
 
@@ -131,8 +131,9 @@ python3 ~/<저장소 이름>/main.py commit
 
 > 📷 **캡처 02. status 명령 실행**  
 > 파일을 하나 수정한 상태에서 `python3 main.py status` 실행. 브랜치, 변경 파일 목록, diff가 함께 보이도록 캡처한다.
+<img width="692" height="332" alt="image" src="https://github.com/user-attachments/assets/f730d4dd-1e7e-4831-9869-aa6ac42cdd28" />
 
-![캡처 02 status 명령 실행](docs/images/02-status.png)
+
 
 ### 공통 옵션
 
@@ -151,8 +152,7 @@ python3 main.py pr --safe-mode
 
 > 📷 **캡처 03. CLI 옵션으로 파라미터 변경**  
 > `python3 main.py commit --model <다른 지원 모델> --temperature 0.0 --max-tokens 300`처럼 기본값과 다른 옵션으로 실행한 화면.
-
-![캡처 03 CLI 옵션으로 파라미터 변경](docs/images/03-options.png)
+<img width="1173" height="132" alt="image" src="https://github.com/user-attachments/assets/62307b9d-78e3-49e4-81a3-08802d14884e" />
 
 ---
 
@@ -185,7 +185,7 @@ feat: diff 안전 모드 옵션 추가
 > 📷 **캡처 04. commit 명령 실제 실행**  
 > `python3 main.py commit` 실행. 변경 요약 로그, 호출 횟수 1회, `=== 커밋 메시지 ===` 구획이 모두 보이게 캡처한다.
 
-![캡처 04 commit 명령 실제 실행](docs/images/04-commit.png)
+<img width="682" height="253" alt="image" src="https://github.com/user-attachments/assets/58cf74a2-d1f0-4aab-b487-2519febcc838" />
 
 ### PR 초안 생성
 
@@ -223,7 +223,7 @@ feat: diff 전송 전 민감 정보 마스킹을 위한 safe mode 추가
 > 📷 **캡처 05. pr 명령 실제 실행**  
 > feature 브랜치에서 `python3 main.py pr` 실행. 현재 브랜치, PR 제목, Why/What/How to Test 본문이 모두 보이게 캡처한다. 길면 두 장으로 나눠도 된다.
 
-![캡처 05 pr 명령 실제 실행](docs/images/05-pr.png)
+<img width="1295" height="502" alt="image" src="https://github.com/user-attachments/assets/3bf621a6-4a9e-493d-8060-1370bae286e2" />
 
 ### 형식 검증 실패 후 재생성
 
@@ -251,7 +251,7 @@ feat: diff 전송 전 민감 정보 마스킹을 위한 safe mode 추가
 > 📷 **캡처 07. 변경 사항이 없을 때**  
 > 커밋을 마쳐 `git status`가 깨끗한 상태에서 `python3 main.py commit` 실행. API를 호출하지 않고 끝나는 화면.
 
-![캡처 07 변경 사항이 없을 때](docs/images/07-no-changes.png)
+<img width="636" height="70" alt="image" src="https://github.com/user-attachments/assets/571006b6-3cd8-44a8-b3ec-96815cf81567" />
 
 ### API 키가 설정되지 않은 경우
 
@@ -263,7 +263,7 @@ feat: diff 전송 전 민감 정보 마스킹을 위한 safe mode 추가
 > 📷 **캡처 08. API 키가 없을 때**  
 > `env -u AI_API_KEY python3 main.py commit` 실행. 현재 터미널의 키를 지우지 않고 키 없는 상황을 재현할 수 있다. `호출 횟수: 0회`가 보여야 한다.
 
-![캡처 08 API 키가 없을 때](docs/images/08-no-api-key.png)
+<img width="982" height="63" alt="image" src="https://github.com/user-attachments/assets/b4e6a615-89c3-4989-8a27-d8917d777291" />
 
 ### 출력 형식 규칙
 
@@ -304,7 +304,7 @@ python3 -c 'from main import sanitize_diff; print(sanitize_diff("diff --git a/te
 > 📷 **캡처 09. safe mode 마스킹과 실행**  
 > 위 명령 결과에서 가짜 키와 이메일이 `[REDACTED]`로 바뀐 화면, 그리고 `python3 main.py commit --safe-mode` 실행 화면. 실제 키는 절대 넣지 않는다.
 
-![캡처 09 safe mode 마스킹과 실행](docs/images/09-safe-mode.png)
+<img width="1111" height="486" alt="image" src="https://github.com/user-attachments/assets/0957db0e-ba7a-4274-b1e3-6876c7c0ed97" />
 
 ### 비용과 요청 횟수
 
@@ -396,7 +396,7 @@ git log --oneline --graph --decorate --all
 > 📷 **캡처 10. 브랜치 병합 흐름**  
 > `git log --oneline --graph --decorate --all` 실행 결과. feature 브랜치 3개가 `main`에 병합된 모양이 보이게 캡처한다.
 
-![캡처 10 브랜치 병합 흐름](docs/images/10-git-graph.png)
+<img width="932" height="326" alt="image" src="https://github.com/user-attachments/assets/15a5f273-a636-417f-8fa6-52888ad629d8" />
 
 ---
 
