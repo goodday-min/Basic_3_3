@@ -71,8 +71,7 @@ git --version
 ### 1) 저장소 내려받기
 
 ~~~bash
-# <GitHub 사용자명>과 <저장소 이름>을 실제 값으로 바꾼다
-git clone https://github.com/<GitHub 사용자명>/<저장소 이름>.git
+git clone https://github.com/<GitHub 사용자명>/<저장소 이름>.git                # <GitHub 사용자명>과 <저장소 이름>을 실제 값으로 바꾼다
 cd <저장소 이름>
 ~~~
 
@@ -81,8 +80,7 @@ cd <저장소 이름>
 API 키는 **환경 변수 `AI_API_KEY`로만** 전달하고, 코드나 파일에 직접 적지 않는다. 입력할 때 화면에 문자가 보이지 않는 것은 정상이다.
 
 ~~~bash
-# API 키를 현재 터미널 세션에 저장 (입력 내용은 화면에 표시되지 않음)
-read -rsp 'Codyssey API 키 입력: ' AI_API_KEY; echo
+read -rsp 'Codyssey API 키 입력: ' AI_API_KEY; echo                            # API 키를 현재 터미널 세션에 저장 (입력 내용은 화면에 표시되지 않음)
 export AI_API_KEY
 
 # 키 값은 출력하지 않고 설정 여부만 확인
@@ -101,17 +99,14 @@ if [ -n "$AI_API_KEY" ]; then echo 'API 키가 설정되었습니다.'; else ech
 이 도구는 **Git이 초기화된 프로젝트 루트 디렉토리**에서 실행한다. 다른 저장소에 쓰려면 그 저장소 루트로 이동한 뒤 `main.py`의 경로를 지정한다.
 
 ~~~bash
-# 변경 사항 확인 (AI 요청 없음)
-python3 main.py status
 
-# 커밋 메시지 초안 생성
-python3 main.py commit
+python3 main.py status                            # 변경 사항 확인 (AI 요청 없음)
 
-# PR 제목/본문 초안 생성
-python3 main.py pr
+python3 main.py commit                            # 커밋 메시지 초안 생성
 
-# 다른 저장소에서 사용하는 경우
-cd ~/다른-프로젝트
+python3 main.py pr                                # PR 제목/본문 초안 생성
+
+cd ~/다른-프로젝트                                # 다른 저장소에서 사용하는 경우
 python3 ~/<저장소 이름>/main.py commit
 ~~~
 
@@ -145,8 +140,7 @@ python3 ~/<저장소 이름>/main.py commit
 | `--safe-mode` | 꺼짐 | 민감 정보 마스킹과 diff 전송량 제한 (5장 참고) |
 
 ~~~bash
-# 옵션 사용 예
-python3 main.py commit --model gpt-5.5 --max-tokens 500
+python3 main.py commit --model gpt-5.5 --max-tokens 500            # 옵션 사용 예
 python3 main.py pr --safe-mode
 ~~~
 
@@ -168,17 +162,14 @@ python3 main.py commit
 
 ~~~text
 [INFO] Git 변경 사항 수집 완료
-[INFO] 변경 파일: 1개
-[INFO] 추가된 줄: 80줄
-[INFO] 삭제된 줄: 4줄
 [INFO] Codyssey AI API 요청 중...
 [INFO] AI API 호출 횟수: 1회
 
 === 커밋 메시지 ===
-feat: diff 안전 모드 옵션 추가
+feat: 온도 테스트를 위한 설정 파일 추가
 
-- main.py에 민감 정보 마스킹과 전송량 제한 추가
-- commit/pr 명령에 --safe-mode 옵션 추가
+- temperature_test.txt 파일 생성
+- 온도 측정 및 테스트를 위한 초기 데이터 구조 정의
 ===================
 ~~~
 
@@ -191,33 +182,6 @@ feat: diff 안전 모드 옵션 추가
 
 ~~~bash
 python3 main.py pr
-~~~
-
-~~~text
-[INFO] 현재 브랜치: feature/safe-mode
-[INFO] Git 변경 사항 수집 완료
-[INFO] 변경 파일: 1개
-[INFO] 추가된 줄: 80줄
-[INFO] 삭제된 줄: 4줄
-[INFO] Codyssey AI API 요청 중...
-[INFO] AI API 호출 횟수: 1회
-
-=== PR 제목 ===
-feat: diff 전송 전 민감 정보 마스킹을 위한 safe mode 추가
-
-=== PR 본문 ===
-## Why
-- git diff에 API 키나 이메일이 포함되면 그대로 외부 API로 전송될 수 있어서
-
-## What
-- 민감 정보 패턴을 [REDACTED]로 치환하는 마스킹 추가
-- diff 전송량을 최대 10개 파일·200줄로 제한
-- commit/pr 명령에 --safe-mode 옵션 추가
-
-## How to Test
-- python3 main.py pr --safe-mode 실행
-- 출력된 본문에 세 섹션과 불릿이 모두 있는지 확인
-===============
 ~~~
 
 > 📷 **캡처 05. pr 명령 실제 실행**  
