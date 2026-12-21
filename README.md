@@ -448,7 +448,7 @@ git log --oneline --graph --decorate --all
 
 > 인증 실패: 잘못된 키로 요청하면 401 인증 오류와 원인을 출력한다.
 
-![캡처 11 인증 실패 오류 메시지](docs/images/11-auth-error.png)
+![캡처 11 인증 실패 오류 메시지](./docs/images/11-auth-error.png)
 
 > 모델 오류  
 <img width="1735" height="202" alt="image" src="https://github.com/user-attachments/assets/4027064d-5dab-4e41-bdd1-e8e4115856e6" />
