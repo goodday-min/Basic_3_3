@@ -8,7 +8,7 @@ Git 저장소의 변경 사항(`git status`, `git diff`)을 수집해 Codyssey P
 ## 목차
 
 1. [프로젝트 소개](#1-프로젝트-소개)
-2. [빠른 시작](#2-빠른-시작)
+2. [설치 및 실행](#2-설치-및-실행)
 3. [명령어와 옵션](#3-명령어와-옵션)
 4. [출력 예시](#4-출력-예시)
 5. [주의사항: 민감정보·비용](#5-주의사항-민감정보비용)
@@ -42,7 +42,7 @@ Git 변경 내용을 읽고 적절한 커밋 메시지와 PR 설명을 작성하
 
 ---
 
-## 2. 빠른 시작
+## 2. 설치 및 실행
 
 ### 요구 환경
 
@@ -143,6 +143,25 @@ python3 ~/<저장소 이름>/main.py commit
 python3 main.py commit --model gpt-5.5 --max-tokens 500            # 옵션 사용 예
 python3 main.py pr --safe-mode
 ~~~
+
+### 옵션이 반복 실험과 재현에 유리한 이유
+
+모델, temperature, 최대 토큰 수를 코드 상수가 아니라 CLI 옵션으로 받기 때문에 실험 조건을 바꾸고 다시 재현하기가 쉽다.
+
+- **코드 수정 없이 조건만 바꾼다**: 값을 바꾸려고 `main.py`를 고치면 그 수정 자체가 `git diff`에 잡혀 AI 입력이 달라진다. 옵션을 쓰면 같은 변경 사항(diff)을 그대로 두고 파라미터만 바꿔 비교할 수 있다.
+- **한 번에 한 변수만 바꿔 비교한다**: 기본값을 기준으로 두고 `--temperature`나 `--max-tokens` 하나만 바꿔 실행하면, 결과 차이가 어떤 파라미터 때문인지 구분할 수 있다. 실제로 temperature만 바꿔 비교한 결과는 8.4의 캡처 12·13에 정리했다.
+- **실행 명령이 곧 실험 기록이다**: 사용한 모델과 값이 명령 줄에 모두 드러나므로, 같은 명령을 다시 실행하면 같은 조건이 재현된다. 터미널 기록이나 README에 명령만 남겨도 다른 사람이 같은 실험을 반복할 수 있다.
+- **기본값이 비교 기준이 된다**: 옵션을 생략하면 항상 같은 기본값(`gpt-5.5`, `0.2`, 명령별 토큰 수)으로 실행되므로, 실험 결과를 기본 동작과 비교할 수 있다.
+
+~~~bash
+# 같은 diff에 대해 조건 하나씩만 바꿔 비교하는 예
+python3 main.py commit                                                    # 기준: 기본값
+python3 main.py commit --model gemini-3.1-flash-lite --temperature 0.0    # 모델·temperature 변경
+python3 main.py commit --model gemini-3.1-flash-lite --temperature 1.5    # temperature만 변경
+python3 main.py pr --max-tokens 200                                       # 토큰 상한을 줄여 본문이 잘리는지 확인
+~~~
+
+단, 같은 옵션으로 실행해도 AI 응답이 매번 완전히 같지는 않다. 옵션이 보장하는 것은 **같은 조건으로 다시 요청할 수 있다는 것**이다. 또 GPT-5 계열에는 temperature를 보내지 않으므로, temperature 비교 실험은 이를 지원하는 모델로 해야 한다(8.4 참고).
 
 > 📷 **캡처 03. CLI 옵션으로 파라미터 변경**  
 > `python3 main.py commit --model <다른 지원 모델> --temperature 0.0 --max-tokens 300`처럼 기본값과 다른 옵션으로 실행한 화면.
@@ -270,6 +289,10 @@ python3 -c 'from main import sanitize_diff; print(sanitize_diff("diff --git a/te
 > 
 <img width="430" height="81" alt="image" src="https://github.com/user-attachments/assets/16824601-eb1c-4997-90fb-5193fe784bc8" />
 
+> `python3 main.py commit --safe-mode` 실행 화면: 마스킹과 최대 10개 파일·200줄 제한을 적용한 diff로 커밋 메시지를 생성한다.
+
+![캡처 09 safe mode로 commit 실행](docs/images/09-safe-mode-commit.png)
+
 <img width="1111" height="486" alt="image" src="https://github.com/user-attachments/assets/0957db0e-ba7a-4274-b1e3-6876c7c0ed97" />
 
 ### 비용과 요청 횟수
@@ -385,8 +408,9 @@ git log --oneline --graph --decorate --all
 > 📷 **캡처 11. API 호출 실패 시 오류 메시지**  
 > `AI_API_KEY=invalid python3 main.py commit`(인증 실패) 또는 `--model not-a-model`(모델 오류)로 실행해 원인이 담긴 오류 메시지가 보이는 화면.
 
-> 인증 실패  
-<img width="1565" height="87" alt="image" src="https://github.com/user-attachments/assets/cc2e8711-835f-48c0-af01-ada9a18c0e5c" />
+> 인증 실패: 잘못된 키로 요청하면 401 인증 오류와 원인을 출력한다.
+
+![캡처 11 인증 실패 오류 메시지](docs/images/11-auth-error.png)
 
 > 모델 오류  
 <img width="1735" height="202" alt="image" src="https://github.com/user-attachments/assets/4027064d-5dab-4e41-bdd1-e8e4115856e6" />
@@ -404,7 +428,47 @@ git log --oneline --graph --decorate --all
 
 GPT-5 계열 모델은 `max_tokens` 대신 `max_completion_tokens`를 받고 `temperature` 조정을 지원하지 않아, 이 모델을 쓸 때는 temperature를 보내지 않도록 처리했다. 따라서 기본 모델에서는 `--temperature` 값이 결과에 반영되지 않는다.
 
-`temperature`는 응답의 다양성을 높일 가능성이 있지만 항상 다른 결과를 보장하지는 않는다. 실제로 `gemini-3.1-flash-lite`에 같은 창의적 프롬프트를 보내 `temperature 0.0`과 `1.5`를 비교했으며, 두 요청은 정상 처리되었지만 이번 실행에서는 눈에 띄는 차이가 나타나지 않았다.
+#### temperature 비교 실험
+
+`temperature`는 AI가 답변을 만들 때 얼마나 정해진 방식대로 답할지, 아니면 다양한 표현을 시도할지 조절하는 값이다. 기본 모델(GPT-5 계열)에는 temperature가 전송되지 않으므로, temperature를 지원하는 `gemini-3.1-flash-lite`로 두 가지 실험을 했다.
+
+**실험 1. 같은 변경으로 커밋 메시지 생성 (0.1 / 0.9)**
+
+새 파일 `temperature_test.txt`를 만든 같은 상태에서 `--max-tokens 200`은 고정하고 temperature만 바꿔 `commit`을 실행했다.
+
+| temperature | 커밋 제목 | 본문 불릿 |
+|---|---|---|
+| 0.1 | feat: 온도 테스트를 위한 설정 파일 추가 | 파일 생성 / 초기 데이터 구조 정의 |
+| 0.9 | feat: 온도 테스트를 위한 초기 파일 생성 | 파일 신규 추가 / 기본 환경 설정 구성 |
+
+두 결과 모두 `feat:` 제목과 불릿 2개라는 형식은 같고, 단어 선택만 달라졌다. 프롬프트가 출력 형식을 강하게 지정하고 있어 temperature를 올려도 형식은 유지되고 표현만 조금 바뀐다.
+
+> 📷 **캡처 12. temperature 0.1과 0.9로 커밋 메시지 비교**  
+> 같은 변경에 temperature만 바꿔 실행했다. 형식은 같고 "설정 파일 추가"가 "초기 파일 생성"으로 바뀌는 등 표현만 달라졌다.
+
+![캡처 12 temperature 0.1과 0.9로 커밋 메시지 비교](docs/images/12-temperature-commit.png)
+
+**실험 2. 창의적인 프롬프트 (0.0 / 1.5)**
+
+형식 제약이 없는 질문("스마트폰 없이 하루를 보내도록 돕는 앱 이름과 광고 문구 5개")을 `call_codyssey_api`로 직접 보내, 최대 토큰 300에서 temperature 0.0과 1.5를 비교했다.
+
+| 항목 | temperature 0.0 | temperature 1.5 |
+|---|---|---|
+| 앱 이름 | 오프라인, 틈새시간, 아날로그 모드처럼 주제를 직접 드러내는 이름 | 숲의 숨결, 잉크와 펜, 아날로그 망명처럼 비유적인 이름 |
+| 광고 문구 | 한 문장 위주로 짧고 무난함 | 두 문장으로 길어지고, 감각적인 묘사와 구체적 장면이 늘어남 |
+
+이 경우에는 차이가 뚜렷했다. 형식 지시가 약한 창의적 과제일수록 temperature의 영향이 크게 드러난다.
+
+> 📷 **캡처 13. temperature 0.0과 1.5로 창의적 응답 비교**  
+> 같은 프롬프트에서 0.0은 직관적인 이름과 짧은 문구를, 1.5는 비유적인 이름과 더 길고 감각적인 문구를 만들었다.
+
+![캡처 13 temperature 0.0과 1.5로 창의적 응답 비교](docs/images/13-temperature-creative.png)
+
+**정리**
+
+- 커밋·PR처럼 형식이 정해진 출력은 temperature를 올려도 형식은 유지되고 표현만 조금 달라진다. 안정성을 위해 낮은 값(기본 0.2)을 쓴다.
+- 형식 제약이 약한 창의적 출력은 temperature가 높을수록 표현이 눈에 띄게 다양해진다.
+- 각 조건을 한 번씩만 실행했으므로, 차이의 일부는 매 실행마다 생기는 무작위성일 수 있다. temperature는 다양성을 높일 가능성을 조절할 뿐 항상 다른 결과를 보장하지는 않는다.
 
 ### 8.5 프롬프트 설계와 출력 검증
 
@@ -457,9 +521,9 @@ API 키를 소스 코드나 README에 적으면 Git 기록에 영구히 남을 �
 | 09 | safe mode 마스킹·전송 제한 | `sanitize_diff` 확인, `commit --safe-mode` | 5장 |
 | 10 | 커밋 히스토리와 브랜치 작업 흐름 | `git log --oneline --graph --decorate --all` | 7장 |
 | 11 | API 호출 실패 원인 메시지 | 잘못된 키 또는 모델로 실행 | 8.3 |
-| 12 | GitHub push | `git push -u origin main`, `git push origin --all` | 12장 |
-| 13 | GitHub 저장소 파일 구조 | 브라우저 | 12장 |
-| 14 | GitHub 커밋 히스토리·브랜치 | 브라우저 | 12장 |
+| 12 | temperature가 커밋 메시지에 주는 영향 (0.1 / 0.9) | `commit --model gemini-3.1-flash-lite --temperature 0.1` / `0.9` | 8.4 |
+| 13 | temperature가 창의적 응답에 주는 영향 (0.0 / 1.5) | `call_codyssey_api(prompt, "gemini-3.1-flash-lite", 0.0 / 1.5, 300)` | 8.4 |
+| 14 | GitHub push | `git push -u origin main`, `git push origin --all` | 12장 |
 
 캡처 규칙
 
@@ -513,11 +577,23 @@ Git의 status와 diff가 AI 자동화의 입력 자료가 될 수 있고, Python
 
 ### 현재 한계와 개선 방향
 
-- 원격 push와 실제 PR 등록은 범위 밖이라 수동으로 진행한다.
-- AI가 만든 메시지는 반드시 사람이 검토해야 한다.
-- 단위 테스트 코드를 추가해 마스킹·검증 함수를 자동으로 확인할 수 있다.
-- 팀 커밋 컨벤션을 설정 파일(예: `.ai-gitgen.yml`)로 바꿀 수 있게 확장할 수 있다.
-- 응답을 JSON schema로 구조화하면 형식 검증의 신뢰도를 높일 수 있다.
+**현재 한계**
+
+- 원격 push와 실제 PR 등록은 과제 범위 밖이라 수동으로 진행한다.
+- AI가 만든 메시지는 변경 의도를 잘못 이해할 수 있어 반드시 사람이 검토해야 한다.
+- 마스킹·검증 함수가 맞게 동작하는지 매번 손으로 실행해 확인하고 있다.
+
+**개선 방향과 우선순위**
+
+영향도는 "문제가 생겼을 때 피해가 얼마나 큰가"와 "얼마나 자주 쓰이는가"를 기준으로 판단했다.
+
+| 순위 | 추가 기능 | 영향도 | 근거 |
+|---|---|---|---|
+| 1 | 단위 테스트 추가 (마스킹·검증 함수) | 상 | 마스킹이 실패하면 API 키나 이메일이 외부 API로 그대로 전송된다. 보안과 직결되는데 지금은 수동 확인뿐이라 코드를 고칠 때마다 회귀를 놓칠 수 있다. 외부 API 없이 테스트할 수 있어 구현 비용도 낮다. |
+| 2 | 응답을 JSON schema로 구조화 | 상 | 형식 검증에 실패하면 재생성으로 API를 한 번 더 호출해 비용이 늘어난다. 제목과 섹션을 필드로 받으면 형식 오류와 재생성 횟수가 줄어 매 실행의 품질과 비용에 바로 영향을 준다. |
+| 3 | safe mode 정책 설정 (마스킹 패턴, 파일·줄 제한 조정) | 중 | 저장소마다 비밀 정보 형태와 diff 크기가 달라 고정된 10개 파일·200줄 기준이 맞지 않을 수 있다. 다만 현재 기본 정책으로도 주요 위험은 막고 있다. |
+| 4 | 팀 컨벤션 설정 파일 (예: `.ai-gitgen.yml`) | 중 | 팀마다 커밋 prefix, 스코프, PR 템플릿이 달라 같은 도구를 여러 저장소에 쓰려면 필요하다. 개인 사용에서는 지금 형식으로도 충분해 1·2순위보다 뒤에 둔다. |
+| 5 | GitHub API 연동 (PR 자동 등록) | 하 | 수동 붙여넣기를 줄여 주지만, 과제 제약상 원격 자동 반영은 구현하지 않으며 사람 검토 단계를 건너뛸 위험도 있다. |
 
 > API 키, 세션 ID, 개인 이메일 같은 민감 정보는 README·스크린샷·커밋에 남기지 않는다. push 전에 `git status`, `git diff`, `.gitignore`를 다시 확인한다.
 
@@ -583,7 +659,7 @@ git push origin --all
 
 이미 `origin`이 등록되어 있다는 오류(`remote origin already exists`)가 나오면 `git remote set-url origin <주소>`로 주소를 바꾼다.
 
-> 📷 **캡처 12. GitHub push 성공**  
+> 📷 **캡처 14. GitHub push 성공**  
 > `git push -u origin main`과 `git push origin --all` 실행 결과. 토큰 입력 줄은 화면에 표시되지 않지만, 혹시 보이는 값이 있으면 가리고 캡처한다.
 
 <img width="1090" height="421" alt="image" src="https://github.com/user-attachments/assets/769e1bc7-7bfb-499a-838a-02cfd268f581" />
