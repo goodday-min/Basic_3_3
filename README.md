@@ -200,10 +200,10 @@ python3 main.py pr
 
 검증에 실패하면 어긴 규칙을 수정 지시로 프롬프트에 넣어 최대 1회 재생성한다. 재생성 후에도 기준을 충족하지 못하면 경고를 출력하고, 사용자가 직접 검토·수정한다.
 
-> 📷 **캡처 06. 형식 검증 실패 후 재생성**  
-> `[WARN] ... 재생성합니다`와 `호출 횟수: 2회`가 보이는 화면. 일부러 만들기 어렵다면 `--max-tokens`를 작게 주어 응답이 잘리게 하는 방법을 시도해 본다.
+> 📷 **캡처 06. 형식 검증 실패 후 재생성**
 
-![캡처 06 형식 검증 실패 후 재생성](docs/images/06-regenerate.png)
+<img width="558" height="175" alt="image" src="https://github.com/user-attachments/assets/47d3210e-3a40-401a-80f4-3547e33a8996" />
+
 
 ### 변경 사항이 없는 경우
 
@@ -267,6 +267,8 @@ python3 -c 'from main import sanitize_diff; print(sanitize_diff("diff --git a/te
 
 > 📷 **캡처 09. safe mode 마스킹과 실행**  
 > 위 명령 결과에서 가짜 키와 이메일이 `[REDACTED]`로 바뀐 화면, 그리고 `python3 main.py commit --safe-mode` 실행 화면. 실제 키는 절대 넣지 않는다.
+> 
+<img width="430" height="81" alt="image" src="https://github.com/user-attachments/assets/16824601-eb1c-4997-90fb-5193fe784bc8" />
 
 <img width="1111" height="486" alt="image" src="https://github.com/user-attachments/assets/0957db0e-ba7a-4274-b1e3-6876c7c0ed97" />
 
@@ -383,7 +385,12 @@ git log --oneline --graph --decorate --all
 > 📷 **캡처 11. API 호출 실패 시 오류 메시지**  
 > `AI_API_KEY=invalid python3 main.py commit`(인증 실패) 또는 `--model not-a-model`(모델 오류)로 실행해 원인이 담긴 오류 메시지가 보이는 화면.
 
-<img width="1257" height="87" alt="image" src="https://github.com/user-attachments/assets/86b08817-1718-43db-8616-fe3bc749abf1" />
+> 인증 실패  
+<img width="1565" height="87" alt="image" src="https://github.com/user-attachments/assets/cc2e8711-835f-48c0-af01-ada9a18c0e5c" />
+
+> 모델 오류  
+<img width="1735" height="202" alt="image" src="https://github.com/user-attachments/assets/4027064d-5dab-4e41-bdd1-e8e4115856e6" />
+
 <img width="1242" height="267" alt="image" src="https://github.com/user-attachments/assets/269f1b41-2011-4a62-9e08-346e94693eaa" />
 
 
