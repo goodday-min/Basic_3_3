@@ -11,7 +11,7 @@ Git 저장소의 변경 사항(`git status`, `git diff`)을 수집해 Codyssey P
 2. [설치 및 실행](#2-설치-및-실행)
 3. [명령어와 옵션](#3-명령어와-옵션)
 4. [출력 예시](#4-출력-예시)
-5. [주의사항: 민감정보·비용](#5-주의사항-민감정보비용)
+5. [주의사항](#5-주의사항)
 6. [동작 흐름](#6-동작-흐름)
 7. [프로젝트 구조](#7-프로젝트-구조)
 8. [핵심 개념](#8-핵심-개념)
@@ -19,17 +19,17 @@ Git 저장소의 변경 사항(`git status`, `git diff`)을 수집해 Codyssey P
 10. [트러블슈팅](#10-트러블슈팅)
 11. [배운 점과 한계](#11-배운-점과-한계)
 12. [GitHub 업로드 절차](#12-github-업로드-절차)
-13. [부록: 용어 정리](#13-부록-용어-정리)
+13. [부록](#13-부록)
 
 ---
 
 ## 1. 프로젝트 소개
 
-### 해결하려는 문제
+### 1.1 해결하려는 문제
 
 Git 변경 내용을 읽고 적절한 커밋 메시지와 PR 설명을 작성하는 일은 시간이 들고, 사람마다 형식이 달라지기 쉽다. 이 도구는 변경 내용을 AI에 전달해 **일관된 형식의 초안**을 만든다.
 
-### 주요 기능
+### 1.2 주요 기능
 
 - `status`: 현재 브랜치, 변경 파일 목록, diff 확인 (AI 요청 없음)
 - `commit`: 커밋 메시지 초안 생성
@@ -44,7 +44,7 @@ Git 변경 내용을 읽고 적절한 커밋 메시지와 PR 설명을 작성하
 
 ## 2. 설치 및 실행
 
-### 요구 환경
+### 2.1 요구 환경
 
 - Windows 10/11 + WSL2 Ubuntu (Linux/macOS 터미널도 가능)
 - Python 3.10 이상
@@ -68,14 +68,14 @@ python3 --version
 git --version
 ~~~
 
-### 1) 저장소 내려받기
+### 2.2 저장소 내려받기
 
 ~~~bash
 git clone https://github.com/<GitHub 사용자명>/<저장소 이름>.git    # <GitHub 사용자명>과 <저장소 이름>을 실제 값으로 바꾼다
 cd <저장소 이름>
 ~~~
 
-### 2) API 키 설정
+### 2.3 API 키 설정
 
 API 키는 **환경 변수 `AI_API_KEY`로만** 전달하고, 코드나 파일에 직접 적지 않는다. 입력할 때 화면에 문자가 보이지 않는 것은 정상이다.
 
@@ -94,7 +94,7 @@ if [ -n "$AI_API_KEY" ]; then echo 'API 키가 설정되었습니다.'; else ech
 
 <img width="1565" height="87" alt="image" src="https://github.com/user-attachments/assets/cc2e8711-835f-48c0-af01-ada9a18c0e5c" />
 
-### 3) 실행
+### 2.4 실행
 
 이 도구는 **Git이 초기화된 프로젝트 루트 디렉토리**에서 실행한다. 다른 저장소에 쓰려면 그 저장소 루트로 이동한 뒤 `main.py`의 경로를 지정한다.
 
@@ -114,7 +114,7 @@ python3 ~/<저장소 이름>/main.py commit
 
 ## 3. 명령어와 옵션
 
-### 명령어
+### 3.1 명령어
 
 | 명령 | 하는 일 | API 요청 |
 |---|---|---|
@@ -130,21 +130,21 @@ python3 ~/<저장소 이름>/main.py commit
 
 
 
-### 공통 옵션
+### 3.2 공통 옵션
 
 | 옵션 | 기본값 | 설명 |
 |---|---|---|
 | `--model` | `gpt-5.5` | 사용할 AI 모델 이름 |
 | `--temperature` | `0.2` | 일반 모델의 응답 다양성 조절. GPT-5 계열에는 전송하지 않는다 (8.4 참고) |
 | `--max-tokens` | 명령별 기본값 | 응답 최대 길이(토큰). GPT-5 계열은 `max_completion_tokens`로 변환해 전송한다 |
-| `--safe-mode` | 꺼짐 | 민감 정보 마스킹과 diff 전송량 제한 (5장 참고) |
+| `--safe-mode` | 꺼짐 | 민감 정보 마스킹과 diff 전송량 제한 (5.1 참고) |
 
 ~~~bash
 python3 main.py commit --model gpt-5.5 --max-tokens 500            # 옵션 사용 예
 python3 main.py pr --safe-mode
 ~~~
 
-### 옵션이 반복 실험과 재현에 유리한 이유
+### 3.3 옵션이 반복 실험과 재현에 유리한 이유
 
 모델, temperature, 최대 토큰 수를 코드 상수가 아니라 CLI 옵션으로 받기 때문에 실험 조건을 바꾸고 다시 재현하기가 쉽다.
 
@@ -173,7 +173,7 @@ python3 main.py pr --max-tokens 200                                       # 토�
 
 > 아래는 예시이며, 실제 문구는 변경 내용과 모델 응답에 따라 달라진다.
 
-### 커밋 메시지 생성
+### 4.1 커밋 메시지 생성
 
 ~~~bash
 python3 main.py commit
@@ -197,7 +197,7 @@ feat: 온도 테스트를 위한 설정 파일 추가
 
 <img width="682" height="253" alt="image" src="https://github.com/user-attachments/assets/58cf74a2-d1f0-4aab-b487-2519febcc838" />
 
-### PR 초안 생성
+### 4.2 PR 초안 생성
 
 ~~~bash
 python3 main.py pr
@@ -208,7 +208,7 @@ python3 main.py pr
 
 <img width="1295" height="502" alt="image" src="https://github.com/user-attachments/assets/3bf621a6-4a9e-493d-8060-1370bae286e2" />
 
-### 형식 검증 실패 후 재생성
+### 4.3 형식 검증 실패 후 재생성
 
 ~~~text
 [INFO] Codyssey AI API 요청 중...
@@ -241,7 +241,7 @@ python3 main.py pr
 <img width="558" height="175" alt="image" src="https://github.com/user-attachments/assets/47d3210e-3a40-401a-80f4-3547e33a8996" />
 
 
-### 변경 사항이 없는 경우
+### 4.4 변경 사항이 없는 경우
 
 ~~~text
 [INFO] 변경 사항이 없습니다.
@@ -253,7 +253,7 @@ python3 main.py pr
 
 <img width="636" height="70" alt="image" src="https://github.com/user-attachments/assets/571006b6-3cd8-44a8-b3ec-96815cf81567" />
 
-### API 키가 설정되지 않은 경우
+### 4.5 API 키가 설정되지 않은 경우
 
 ~~~text
 [INFO] AI API 호출 횟수: 0회
@@ -265,7 +265,7 @@ python3 main.py pr
 
 <img width="982" height="63" alt="image" src="https://github.com/user-attachments/assets/b4e6a615-89c3-4989-8a27-d8917d777291" />
 
-### 출력 형식 규칙
+### 4.6 출력 형식 규칙
 
 생성 결과는 아래 규칙으로 검증한다.
 
@@ -280,7 +280,7 @@ python3 main.py pr
 
 ## 5. 주의사항: 민감정보·비용
 
-### 민감 정보
+### 5.1 민감 정보
 
 `git diff`에는 API 키, 토큰, 이메일 같은 민감 정보가 들어 있을 수 있고, 이 내용은 그대로 외부 API로 전송된다. 공개되면 안 되는 내용이 있는 저장소에서는 `--safe-mode`를 사용한다.
 
@@ -315,7 +315,7 @@ safe mode의 마스킹은 정해 둔 **패턴(정규표현식)과 일치하는 �
 - **도구로 한 번 더 검사하기**: gitleaks, git-secrets 같은 비밀 정보 탐지 도구를 pre-commit 훅으로 걸어 두면, 패턴 기반 마스킹이 놓친 값을 커밋 단계에서 잡을 수 있다.
 - **테스트에는 가짜 값만 쓰기**: 마스킹을 확인할 때도 실제 키가 아닌 가짜 값(`sk-test-fake-...`)을 쓴다.
 - **노출되면 즉시 폐기하기**: 키가 외부로 전송되었거나 커밋에 남았다면, 지우는 것만으로는 부족하다. 해당 키를 폐기하고 새로 발급한다.
-- **패턴 확장하기**: 프로젝트에 맞는 비밀 정보 형태가 있으면 마스킹 패턴에 추가한다(11장 개선 방향 3순위).
+- **패턴 확장하기**: 프로젝트에 맞는 비밀 정보 형태가 있으면 마스킹 패턴에 추가한다(11.2 개선 방향 3순위).
 
 ~~~bash
 # 마스킹 동작 확인 (가짜 값으로만 테스트한다)
@@ -333,7 +333,7 @@ python3 -c 'from main import sanitize_diff; print(sanitize_diff("diff --git a/te
 
 <img width="1111" height="486" alt="image" src="https://github.com/user-attachments/assets/0957db0e-ba7a-4274-b1e3-6876c7c0ed97" />
 
-### 비용과 요청 횟수
+### 5.2 비용과 요청 횟수
 
 - `commit`, `pr`는 정상 실행 시 **API 요청 1회**만 보낸다.
 - 형식 검증에 실패하면 최대 1회 재생성하므로 실행당 **총 2회 이내**다.
@@ -342,7 +342,7 @@ python3 -c 'from main import sanitize_diff; print(sanitize_diff("diff --git a/te
 - `status`로 변경 내용을 먼저 확인한 뒤 `commit`/`pr`를 실행하는 것을 권장한다.
 - diff가 매우 크면 토큰 사용량이 늘어나므로 `--safe-mode`로 전송량을 제한한다.
 
-### 결과 검토
+### 5.3 결과 검토
 
 AI가 만든 문구는 변경 의도를 잘못 이해할 수 있다. 반드시 내용을 확인하고 필요하면 고친 뒤 적용한다.
 
@@ -384,7 +384,7 @@ flowchart TD
 └─ .gitignore    # __pycache__/, *.pyc 제외
 ~~~
 
-### 주요 함수
+### 7.1 주요 함수
 
 | 함수 | 역할 |
 |---|---|
@@ -398,7 +398,7 @@ flowchart TD
 | `validate_commit_output` | 커밋 제목 줄 수·길이 검사 |
 | `validate_pr_output` | PR 제목 길이, 섹션 헤더, 불릿 검사 |
 
-### 브랜치 작업 흐름
+### 7.2 브랜치 작업 흐름
 
 기능 단위로 브랜치를 나눠 작업한 뒤 `main`에 병합했다.
 
@@ -544,7 +544,7 @@ GPT-5 계열 모델은 `max_tokens` 대신 `max_completion_tokens`를 받고 `te
 | 재생성 | 검증 결과 + 프롬프트 | 어긴 항목을 수정 지시로 덧붙여 최대 1회 다시 요청한다 | 2회를 넘겨 요청하지 않는다 |
 | 출력 후처리 | 출력 전 정리 로직 | 역슬래시·백틱 같은 Markdown 잔여물과 앞뒤 공백을 정리하고 `=== ... ===` 구획으로 나눠 출력한다 | 제목을 자르거나 섹션을 지어내지 않는다 |
 
-프롬프트는 "무엇을 어떤 형식으로 쓸지"를 AI에게 알려 주는 단계이고, 후처리는 "받은 결과를 사람이 읽기 좋게 다듬는" 단계다. 형식이 틀린 경우는 후처리에서 억지로 고치지 않고 재생성으로 넘긴다(4장 참고).
+프롬프트는 "무엇을 어떤 형식으로 쓸지"를 AI에게 알려 주는 단계이고, 후처리는 "받은 결과를 사람이 읽기 좋게 다듬는" 단계다. 형식이 틀린 경우는 후처리에서 억지로 고치지 않고 재생성으로 넘긴다(4.3 참고).
 
 #### 컨텍스트·규칙·검증의 연결
 
@@ -606,7 +606,7 @@ API 키를 소스 코드나 README에 적으면 Git 기록에 영구히 남을 �
 | 요청 횟수 | 실행당 1~2회 이내, 로그 출력 | 정상 1회, 재생성 시 2회, 실제 횟수 로그 출력 |
 | 브랜치 흐름 | 커밋 히스토리와 브랜치 작업 확인 | feature 브랜치 작업 후 `main`에 `--no-ff` 병합 |
 
-### 실행 화면 목록
+### 9.1 실행 화면 목록
 
 과제 요구사항마다 실행 화면을 한 장씩 캡처해 해당 장에 넣었다. 같은 기능을 두 번 캡처하지 않도록 아래 표로 위치를 정리한다.
 
@@ -633,7 +633,7 @@ API 키를 소스 코드나 README에 적으면 Git 기록에 영구히 남을 �
 - 실행한 명령 줄과 결과가 한 화면에 같이 보이게 캡처한다.
 - API 키, 토큰, 이메일, 개인 폴더 경로처럼 노출되면 안 되는 값은 캡처 전에 가리거나 잘라 낸다.
 
-### 검증에 사용한 명령
+### 9.2 검증에 사용한 명령
 
 ~~~bash
 # 문법 검사
@@ -658,7 +658,7 @@ python3 main.py pr --safe-mode
 
 | 증상 | 원인 | 해결 |
 |---|---|---|
-| `AI_API_KEY 환경변수가 설정되지 않았습니다` | 새 터미널에서 키를 다시 설정하지 않음 | 2장의 API 키 설정을 다시 실행 |
+| `AI_API_KEY 환경변수가 설정되지 않았습니다` | 새 터미널에서 키를 다시 설정하지 않음 | 2.3의 API 키 설정을 다시 실행 |
 | 키 입력이 화면에 안 보임 | `read -s`가 입력을 숨김 | 정상 동작, 입력 후 Enter |
 | `not a git repository` | Git 저장소가 아닌 폴더에서 실행 | 저장소 루트로 이동하거나 `git init` |
 | `Model not found` | 지원하지 않는 모델 이름 | `--model gpt-5.5` 사용 또는 지원 모델 목록 확인 |
@@ -673,11 +673,11 @@ python3 main.py pr --safe-mode
 
 ## 11. 배운 점과 한계
 
-### 배운 점
+### 11.1 배운 점
 
 Git의 status와 diff가 AI 자동화의 입력 자료가 될 수 있고, Python CLI가 Git과 HTTP API를 잇는 중간 계층 역할을 할 수 있음을 확인했다. 결과 품질은 API 호출 자체보다 **어떤 입력과 형식 지시를 주는지**에 크게 좌우되었다. 또 API 키를 환경 변수로 분리하고, safe mode와 출력 검증, 검증 실패 시 재생성을 두어 자동 생성 결과를 그대로 믿지 않는 방법을 익혔다.
 
-### 현재 한계와 개선 방향
+### 11.2 현재 한계와 개선 방향
 
 **현재 한계**
 
@@ -711,7 +711,7 @@ Git의 status와 diff가 AI 자동화의 입력 자료가 될 수 있고, Python
 | `<프로젝트 폴더>` | Ubuntu(WSL2) 안의 프로젝트 폴더 |
 | `<GitHub 사용자명>`, `<저장소 이름>` | GitHub 계정 이름과 새로 만들 저장소 이름 |
 
-### 1) Windows에서 작성한 README를 Ubuntu 프로젝트로 복사
+### 12.1 Windows에서 작성한 README를 Ubuntu 프로젝트로 복사
 
 README를 Windows 폴더에서 작성했다면 먼저 Ubuntu 프로젝트 폴더로 복사한다. WSL에서는 Windows의 `C:` 드라이브가 `/mnt/c`로 보인다.
 
@@ -726,7 +726,7 @@ wc -l README.md
 head -n 5 README.md
 ~~~
 
-### 2) 변경 사항 커밋
+### 12.2 변경 사항 커밋
 
 ~~~bash
 git status                        # 커밋할 파일과 제외할 파일 확인
@@ -735,14 +735,14 @@ git add README.md main.py .gitignore
 git commit -m "docs: add usage guide to README"
 ~~~
 
-### 3) GitHub에 빈 저장소 만들기
+### 12.3 GitHub에 빈 저장소 만들기
 
 1. GitHub에 로그인한 뒤 오른쪽 위 `+` → **New repository**를 누른다.
 2. Repository name에 `<저장소 이름>`을 입력한다.
 3. **Add a README file, .gitignore, license는 모두 체크하지 않는다.** 로컬에 이미 커밋이 있으므로 원격을 비워 두어야 push 충돌이 나지 않는다.
 4. **Create repository**를 누르고, 화면에 나온 HTTPS 주소를 복사한다.
 
-### 4) 원격 저장소 연결과 push
+### 12.4 원격 저장소 연결과 push
 
 ~~~bash
 # 기본 브랜치 이름을 main으로 맞춤 (이미 main이면 변화 없음)
@@ -766,7 +766,7 @@ git push origin --all
 
 <img width="1090" height="421" alt="image" src="https://github.com/user-attachments/assets/769e1bc7-7bfb-499a-838a-02cfd268f581" />
 
-### 5) 비밀번호 대신 Personal Access Token 사용
+### 12.5 비밀번호 대신 Personal Access Token 사용
 
 GitHub는 HTTPS push에서 계정 비밀번호를 받지 않는다. push할 때 `Password` 입력란에는 **Personal Access Token(PAT)** 을 입력한다.
 
@@ -786,7 +786,7 @@ Username for 'https://github.com': <GitHub 사용자명>
 Password for 'https://<GitHub 사용자명>@github.com': (토큰 붙여넣기, 화면에는 표시되지 않음)
 ~~~
 
-### 6) 토큰 반복 입력 줄이기 (credential.helper)
+### 12.6 토큰 반복 입력 줄이기 (credential.helper)
 
 매번 토큰을 입력하지 않으려면 Git의 자격 증명 도우미를 설정한다.
 
@@ -800,7 +800,7 @@ git config --global credential.helper store
 
 `store`는 토큰을 암호화하지 않고 홈 폴더 파일에 저장하므로 개인 PC에서만 사용한다. 설정 후 처음 한 번 push할 때 토큰을 입력하면 그 뒤로는 묻지 않는다.
 
-### 7) 업로드 확인과 주의사항
+### 12.7 업로드 확인과 주의사항
 
 ~~~bash
 git log --oneline --graph --decorate --all   # 로컬 브랜치 병합 흐름 확인
