@@ -1,4 +1,4 @@
-### AI/SW BASIC 3-3 
+### codysse AI/SW BASIC 3-3   
 # Git 변경을 읽고 초안을 써 주는 AI 도우미 : CommitMate
 
 Git 저장소의 변경 사항(`git status`, `git diff`)을 수집해 Codyssey Public API에 전달하고, 변경 내용에 맞는 **커밋 메시지**와 **Pull Request 제목·본문 초안**을 터미널에 출력하는 Python CLI 도구다.
