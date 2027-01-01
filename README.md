@@ -431,11 +431,25 @@ git log --oneline --graph --decorate --all
 
 ### 8.1 Git 상태와 diff
 
+<img width="978" height="212" alt="image" src="https://github.com/user-attachments/assets/050d85b1-6f7c-4ddd-8b62-e5868ed952c1" />
+
+| Git 명령어 | 확인할 수 있는 정보 |
+|---|---|
+| `git status` | 수정·추가·삭제된 파일과 스테이징 여부 |
+| `git status --short` | 사람이 읽거나 프로그램에서 처리하기 좋은 간결한 상태 표시 |
+| `git status --porcelain` | 자동화에서 사용하는 안정적인 형식의 상태 정보 |
+| `git diff` | 스테이징되지 않은 추적 파일의 변경 내용 |
+| `git diff --cached` | 다음 커밋에 포함되도록 스테이징한 변경 내용 |
+| `git diff HEAD` | 마지막 커밋 대비 스테이징·미스테이징된 추적 파일 변경 내용 (HEAD가 있는 경우) |
+
 `git status --short`는 파일의 추가·수정·삭제 상태를, `git diff`는 실제 코드 차이를 보여 준다. 프로그램은 두 결과를 묶어 AI 입력으로 사용한다. 변경 요약 로그는 diff를 분석해 변경 파일 수와 추가·삭제된 줄 수를 세며, `+++`, `---` 파일 헤더는 줄 수에서 제외한다. 변경이 없으면 의미 없는 API 호출을 하지 않는다.
 
 >예를 들어 git status만 AI에게 전달하면 main.py가 수정됐다는 것은 알지만, 무엇을 왜 수정했는지는 파악하기 어렵습니다.  
 반대로 git diff만 전달하면 실제 코드 변경은 알 수 있지만, 미추적 신규 파일이나 전체 스테이징 상태는 파악하기 어렵습니다.  
 그래서 이번 과제에서는 두 정보를 함께 수집하여 AI가 변경 내용을 더 정확하게 이해하도록 설계했습니다.
+
+
+
 
 - git status는 변경 현황이고, git diff는 변경 상세 내역입니다  
 
@@ -465,6 +479,16 @@ sequenceDiagram
 
 <img width="930" height="150" alt="image" src="https://github.com/user-attachments/assets/8d7fb576-9f88-4a35-892f-be1243da7bbe" />
 
+
+```mermaid
+sequenceDiagram
+    participant C as Python CLI (Client)
+    participant S as AI API (Server)
+    C->>S: HTTPS POST (인증 헤더 + JSON 요청)
+    S->>S: 인증 / 입력 검증 / 모델 추론
+    S-->>C: HTTP 상태 코드 + JSON 응답
+    C->>C: 응답 해석 및 형식 검증
+```
 
 
 1. **요청 구성**: HTTP POST 본문(JSON)에 모델 이름과 메시지(프롬프트)를 담고, `Authorization: Bearer <API 키>` 헤더로 인증한다.
