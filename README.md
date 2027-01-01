@@ -435,7 +435,25 @@ git log --oneline --graph --decorate --all
 
 ### 8.2 Python에서 Git 실행
 
+#### subprocess를 이용한 외부 명령어 실행
+
 `subprocess.run()`에 `capture_output=True`, `text=True`를 주어 Git 출력을 문자열로 받는다. 반환 코드가 0이 아니면 `RuntimeError`를 발생시켜 오류를 숨기지 않는다.
+
+>`subprocess`는 Python 밖의 프로그램이나 명령어를 실행하고 결과를 가져올 수 있는 표준 라이브러리야. 
+> Python이 Git 자체를 구현하는 것이 아니라 설치된 Git 프로그램을 호출해 결과를 전달받는 방식이야.
+
+```mermaid
+sequenceDiagram
+    participant P as Python 프로그램
+    participant G as Git 프로세스
+    participant R as 로컬 Git 저장소
+    P->>G: subprocess.run
+    G->>R: status / diff 조회
+    R-->>G: 변경 정보
+    G-->>P: stdout, stderr, returncode
+    P->>P: 출력 텍스트를 프롬프트 입력으로 변환
+```
+
 
 ### 8.3 REST API 요청과 응답 처리
 
