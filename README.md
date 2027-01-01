@@ -433,6 +433,12 @@ git log --oneline --graph --decorate --all
 
 `git status --short`는 파일의 추가·수정·삭제 상태를, `git diff`는 실제 코드 차이를 보여 준다. 프로그램은 두 결과를 묶어 AI 입력으로 사용한다. 변경 요약 로그는 diff를 분석해 변경 파일 수와 추가·삭제된 줄 수를 세며, `+++`, `---` 파일 헤더는 줄 수에서 제외한다. 변경이 없으면 의미 없는 API 호출을 하지 않는다.
 
+>예를 들어 git status만 AI에게 전달하면 main.py가 수정됐다는 것은 알지만, 무엇을 왜 수정했는지는 파악하기 어렵습니다.  
+반대로 git diff만 전달하면 실제 코드 변경은 알 수 있지만, 미추적 신규 파일이나 전체 스테이징 상태는 파악하기 어렵습니다.  
+그래서 이번 과제에서는 두 정보를 함께 수집하여 AI가 변경 내용을 더 정확하게 이해하도록 설계했습니다.
+
+- git status는 변경 현황이고, git diff는 변경 상세 내역입니다  
+
 ### 8.2 Python에서 Git 실행
 
 #### subprocess를 이용한 외부 명령어 실행
@@ -456,6 +462,10 @@ sequenceDiagram
 
 
 ### 8.3 REST API 요청과 응답 처리
+
+<img width="930" height="150" alt="image" src="https://github.com/user-attachments/assets/8d7fb576-9f88-4a35-892f-be1243da7bbe" />
+
+
 
 1. **요청 구성**: HTTP POST 본문(JSON)에 모델 이름과 메시지(프롬프트)를 담고, `Authorization: Bearer <API 키>` 헤더로 인증한다.
 2. **응답 처리**: 응답 JSON에서 `choices[0].message.content`를 꺼내 출력한다.
